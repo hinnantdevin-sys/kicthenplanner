@@ -474,6 +474,30 @@ let mealSearch='',mealTypeFilter='',mealCuisineFilter='',mealMainFilter='',mealM
 function filterMealType(t){mealTypeFilter=t;mealLimit=60;renderMeals();}
 function renderMeals(){
   setActions('<button class="btn primary" onclick="editMeal()">+ Add Meal</button>');
+  C().innerHTML=
+  '<div class="card" style="padding:14px;margin-bottom:16px">'+
+    '<div class="row">'+
+      '<div class="search" style="flex:1;min-width:200px"><span class="ic">🔎</span><input type="text" id="mSearch" placeholder="Search '+MEALS.length.toLocaleString()+' meals…" value="'+esc(mealSearch)+'"></div>'+
+      '<select id="mCuisine" style="width:auto"><option value="">All cuisines</option>'+CUISINES.map(c=>'<option '+(mealCuisineFilter===c?'selected':'')+'>'+c+'</option>').join('')+'</select>'+
+      '<select id="mMain" style="width:auto"><option value="">Any main ingredient</option>'+MAINS.map(c=>'<option '+(mealMainFilter===c?'selected':'')+'>'+c+'</option>').join('')+'</select>'+
+      '<select id="mPrice" style="width:auto"><option value="">Any price</option><option value="10" '+(mealMaxPrice==='10'?'selected':'')+'>≤ $10</option><option value="15" '+(mealMaxPrice==='15'?'selected':'')+'>≤ $15</option><option value="20" '+(mealMaxPrice==='20'?'selected':'')+'>≤ $20</option></select>'+
+    '</div>'+
+    '<div class="scroller" id="mTypePills" style="margin-top:12px">'+typePillsHTML()+'</div>'+
+  '</div>'+
+  '<div id="mealsResults"></div>';
+  document.getElementById('mSearch').oninput=e=>{mealSearch=e.target.value;mealLimit=60;clearTimeout(window._ms);window._ms=setTimeout(paintMealsList,150);};
+  document.getElementById('mCuisine').onchange=e=>{mealCuisineFilter=e.target.value;mealLimit=60;paintMealsList();};
+  document.getElementById('mMain').onchange=e=>{mealMainFilter=e.target.value;mealLimit=60;paintMealsList();};
+  document.getElementById('mPrice').onchange=e=>{mealMaxPrice=e.target.value;mealLimit=60;paintMealsList();};
+  paintMealsList();
+}
+function typePillsHTML(){
+  return '<button class="pill '+(!mealTypeFilter?'on':'')+'" onclick="setMealType(\'\')">All types</button>'+
+    MTYPES.map(t=>'<button class="pill '+(mealTypeFilter===t.id?'on':'')+'" onclick="setMealType(\''+t.id+'\')">'+t.label+'</button>').join('');
+}
+function setMealType(t){mealTypeFilter=t;mealLimit=60;const p=document.getElementById('mTypePills');if(p)p.innerHTML=typePillsHTML();paintMealsList();}
+function paintMealsList(){
+  const box=document.getElementById('mealsResults');if(!box)return;
   let list=MEALS.filter(m=>{
     if(mealSearch&&!m.name.toLowerCase().includes(mealSearch.toLowerCase()))return false;
     if(mealTypeFilter&&!m.types.includes(mealTypeFilter))return false;
@@ -484,26 +508,10 @@ function renderMeals(){
   }).sort((a,b)=>a.name.localeCompare(b.name));
   const shown=list.slice(0,mealLimit);
   const hiddenCount=(state.hidden||[]).length;
-  C().innerHTML=
-  '<div class="card" style="padding:14px;margin-bottom:16px">'+
-    '<div class="row">'+
-      '<div class="search" style="flex:1;min-width:200px"><span class="ic">🔎</span><input type="text" id="mSearch" placeholder="Search '+MEALS.length.toLocaleString()+' meals…" value="'+esc(mealSearch)+'"></div>'+
-      '<select id="mCuisine" style="width:auto"><option value="">All cuisines</option>'+CUISINES.map(c=>'<option '+(mealCuisineFilter===c?'selected':'')+'>'+c+'</option>').join('')+'</select>'+
-      '<select id="mMain" style="width:auto"><option value="">Any main ingredient</option>'+MAINS.map(c=>'<option '+(mealMainFilter===c?'selected':'')+'>'+c+'</option>').join('')+'</select>'+
-      '<select id="mPrice" style="width:auto"><option value="">Any price</option><option value="10" '+(mealMaxPrice==='10'?'selected':'')+'>≤ $10</option><option value="15" '+(mealMaxPrice==='15'?'selected':'')+'>≤ $15</option><option value="20" '+(mealMaxPrice==='20'?'selected':'')+'>≤ $20</option></select>'+
-    '</div>'+
-    '<div class="scroller" style="margin-top:12px">'+
-      '<button class="pill '+(!mealTypeFilter?'on':'')+'" onclick="mealTypeFilter=\'\';mealLimit=60;renderMeals()">All types</button>'+
-      MTYPES.map(t=>'<button class="pill '+(mealTypeFilter===t.id?'on':'')+'" onclick="mealTypeFilter=\''+t.id+'\';mealLimit=60;renderMeals()">'+t.label+'</button>').join('')+
-    '</div>'+
-  '</div>'+
+  box.innerHTML=
   '<div class="flex-between" style="margin-bottom:10px"><div class="muted">'+list.length.toLocaleString()+' meal'+(list.length!==1?'s':'')+(mealCuisineFilter||mealTypeFilter||mealMainFilter||mealMaxPrice||mealSearch?' · <a href="#" onclick="clearMealFilters();return false">clear filters</a>':'')+'</div>'+(hiddenCount?'<div class="muted">'+hiddenCount+' built-in meal'+(hiddenCount!==1?'s':'')+' hidden · <a href="#" onclick="restoreHidden();return false">restore all</a></div>':'')+'</div>'+
   '<div class="grid meals-grid">'+(shown.length?shown.map(m=>mealCard(m)).join(''):'<div class="card empty" style="grid-column:1/-1"><div class="big">🍽️</div>No meals found.</div>')+'</div>'+
-  (list.length>mealLimit?'<div style="text-align:center;margin-top:18px"><button class="btn" onclick="mealLimit+=60;renderMeals()">Load more — showing '+shown.length+' of '+list.length.toLocaleString()+'</button></div>':'');
-  document.getElementById('mSearch').oninput=e=>{mealSearch=e.target.value;mealLimit=60;clearTimeout(window._ms);window._ms=setTimeout(renderMeals,200);};
-  document.getElementById('mCuisine').onchange=e=>{mealCuisineFilter=e.target.value;mealLimit=60;renderMeals();};
-  document.getElementById('mMain').onchange=e=>{mealMainFilter=e.target.value;mealLimit=60;renderMeals();};
-  document.getElementById('mPrice').onchange=e=>{mealMaxPrice=e.target.value;mealLimit=60;renderMeals();};
+  (list.length>mealLimit?'<div style="text-align:center;margin-top:18px"><button class="btn" onclick="mealLimit+=60;paintMealsList()">Load more — showing '+shown.length+' of '+list.length.toLocaleString()+'</button></div>':'');
 }
 function clearMealFilters(){mealSearch='';mealTypeFilter='';mealCuisineFilter='';mealMainFilter='';mealMaxPrice='';mealLimit=60;renderMeals();}
 function macroHTML(m){
@@ -600,9 +608,29 @@ function restoreHidden(){state.hidden=[];save();rebuild();toast('Restored all bu
 
 /* ===== FOODS ===== */
 let foodSearch='',foodStore='',foodCat='',foodLimit=100;
+function foodStorePillsHTML(){
+  return '<button class="pill '+(!foodStore?'on':'')+'" onclick="setFoodStore(\'\')">All stores</button>'+
+    STORES.map(s=>'<button class="pill '+(foodStore===s.id?'on':'')+'" onclick="setFoodStore(\''+s.id+'\')">'+s.name+'</button>').join('');
+}
+function setFoodStore(s){foodStore=s;foodLimit=100;const p=document.getElementById('fStorePills');if(p)p.innerHTML=foodStorePillsHTML();paintFoodsList();}
 function renderFoods(){
   setActions('<button class="btn primary" onclick="editFood()">+ Add Item</button>');
   const cats=[...new Set(FOODS.map(f=>f.cat))].sort();
+  C().innerHTML=
+  '<div class="card" style="padding:14px;margin-bottom:16px">'+
+    '<div class="row">'+
+      '<div class="search" style="flex:1;min-width:200px"><span class="ic">🔎</span><input type="text" id="fSearch" placeholder="Search '+FOODS.length.toLocaleString()+' items…" value="'+esc(foodSearch)+'"></div>'+
+      '<select id="fCat" style="width:auto"><option value="">All categories</option>'+cats.map(c=>'<option '+(foodCat===c?'selected':'')+'>'+c+'</option>').join('')+'</select>'+
+    '</div>'+
+    '<div class="scroller" id="fStorePills" style="margin-top:12px">'+foodStorePillsHTML()+'</div>'+
+  '</div>'+
+  '<div id="foodsResults"></div>';
+  document.getElementById('fSearch').oninput=e=>{foodSearch=e.target.value;foodLimit=100;clearTimeout(window._fs);window._fs=setTimeout(paintFoodsList,150);};
+  document.getElementById('fCat').onchange=e=>{foodCat=e.target.value;foodLimit=100;paintFoodsList();};
+  paintFoodsList();
+}
+function paintFoodsList(){
+  const box=document.getElementById('foodsResults');if(!box)return;
   let list=FOODS.filter(f=>{
     if(foodSearch&&!f.name.toLowerCase().includes(foodSearch.toLowerCase()))return false;
     if(foodStore&&!f.stores.includes(foodStore))return false;
@@ -610,17 +638,7 @@ function renderFoods(){
     return true;
   }).sort((a,b)=>a.cat.localeCompare(b.cat)||a.name.localeCompare(b.name));
   const shown=list.slice(0,foodLimit);
-  C().innerHTML=
-  '<div class="card" style="padding:14px;margin-bottom:16px">'+
-    '<div class="row">'+
-      '<div class="search" style="flex:1;min-width:200px"><span class="ic">🔎</span><input type="text" id="fSearch" placeholder="Search '+FOODS.length.toLocaleString()+' items…" value="'+esc(foodSearch)+'"></div>'+
-      '<select id="fCat" style="width:auto"><option value="">All categories</option>'+cats.map(c=>'<option '+(foodCat===c?'selected':'')+'>'+c+'</option>').join('')+'</select>'+
-    '</div>'+
-    '<div class="scroller" style="margin-top:12px">'+
-      '<button class="pill '+(!foodStore?'on':'')+'" onclick="foodStore=\'\';foodLimit=100;renderFoods()">All stores</button>'+
-      STORES.map(s=>'<button class="pill '+(foodStore===s.id?'on':'')+'" onclick="foodStore=\''+s.id+'\';foodLimit=100;renderFoods()">'+s.name+'</button>').join('')+
-    '</div>'+
-  '</div>'+
+  box.innerHTML=
   '<div class="card" style="padding:6px 16px">'+
     '<table><thead><tr><th>Item</th><th>Category</th><th>~Price</th><th>Available at</th><th></th></tr></thead><tbody>'+
     (shown.length?shown.map(f=>'<tr>'+
@@ -631,9 +649,7 @@ function renderFoods(){
     '</tr>').join(''):'<tr><td colspan="5" class="empty">No items found.</td></tr>')+'</tbody></table>'+
   '</div>'+
   '<div class="flex-between" style="margin-top:8px"><div class="muted">Showing '+shown.length+' of '+list.length.toLocaleString()+' item'+(list.length!==1?'s':'')+'</div>'+
-  (list.length>foodLimit?'<button class="btn sm" onclick="foodLimit+=100;renderFoods()">Load more</button>':'')+'</div>';
-  document.getElementById('fSearch').oninput=e=>{foodSearch=e.target.value;foodLimit=100;clearTimeout(window._fs);window._fs=setTimeout(renderFoods,200);};
-  document.getElementById('fCat').onchange=e=>{foodCat=e.target.value;foodLimit=100;renderFoods();};
+  (list.length>foodLimit?'<button class="btn sm" onclick="foodLimit+=100;paintFoodsList()">Load more</button>':'')+'</div>';
 }
 function editFood(id){
   const f=id?FOODS.find(x=>x.id===id):{name:'',cat:'Produce',stores:[...ALL]};
